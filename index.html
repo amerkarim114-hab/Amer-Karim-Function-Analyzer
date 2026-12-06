@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim — Function Analyzer</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#2a2f3d;--txt:#e8eaf0;--dim:#9aa3b5;--acc:#4da3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:26px 20px 8px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+header p{color:var(--dim);margin:0;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+input,select{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:15px;width:130px}
+input.wide{width:220px}
+button{background:var(--acc);color:#08101c;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+.out{margin-top:12px;font-size:15px}
+.out table{border-collapse:collapse;width:100%}
+.out td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.out td:first-child{color:var(--dim);width:42%}
+.err{color:#ff8a8a}
+footer{max-width:920px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
+canvas{width:100%;max-width:840px;background:#0d1017;border:1px solid #2a2f3d;border-radius:10px;display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Function Analyzer</h1>
+  <p>Type any function of x and get a value table, the slope and tangent line, the area under it, its roots, a limit, and a graph. Angles can be in radians or degrees. Built for Thanawiya calculus by Amer Karim.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Your function</h2>
+    <p class="hint">Used by every section below. Write 2x, x^2, sin(x), (x+1)/(x-1).</p>
+    <div class="row">
+      <label>f(x) =<input id="fx" class="wide" type="text" value="x^3 - 3x + 1"></label>
+      <label>Table from<input id="ta" type="number" value="-2" step="any"></label>
+      <label>to<input id="tb" type="number" value="2" step="any"></label>
+      <label>Steps<input id="tn" type="number" value="8" step="any"></label>
+      <label>Angles<select id="fm"><option value="rad">radians</option><option value="deg">degrees</option></select></label>
+      <button id="btnTable">Value table</button>
+    </div>
+    <div class="out" id="outTable"></div>
+  </section>
+  <section class="card">
+    <h2>2. Slope and tangent line</h2>
+    <p class="hint">Slope of the curve at one point and the tangent line there.</p>
+    <div class="row">
+      <label>x<input id="dx" type="number" value="2" step="any"></label>
+      <button id="btnDeriv">Slope and tangent</button>
+    </div>
+    <div class="out" id="outDeriv"></div>
+  </section>
+  <section class="card">
+    <h2>3. Area under the curve</h2>
+    <p class="hint">Definite integral between two limits.</p>
+    <div class="row">
+      <label>From<input id="ia" type="number" value="0" step="any"></label>
+      <label>To<input id="ib" type="number" value="3" step="any"></label>
+      <button id="btnInt">Integrate</button>
+    </div>
+    <div class="out" id="outInt"></div>
+  </section>
+  <section class="card">
+    <h2>4. Roots</h2>
+    <p class="hint">Where the function crosses zero in an interval.</p>
+    <div class="row">
+      <label>From<input id="ra" type="number" value="-3" step="any"></label>
+      <label>To<input id="rb" type="number" value="3" step="any"></label>
+      <button id="btnRoots">Find roots</button>
+    </div>
+    <div class="out" id="outRoots"></div>
+  </section>
+  <section class="card">
+    <h2>5. Limit</h2>
+    <p class="hint">What f(x) approaches as x gets close to a point from each side.</p>
+    <div class="row">
+      <label>x →<input id="la" type="number" value="0" step="any"></label>
+      <button id="btnLimit">Find the limit</button>
+    </div>
+    <div class="out" id="outLimit"></div>
+  </section>
+  <section class="card">
+    <h2>6. Graph</h2>
+    <p class="hint">Draws f on an interval.</p>
+    <div class="row">
+      <label>From<input id="pa" type="number" value="-3" step="any"></label>
+      <label>To<input id="pb" type="number" value="3" step="any"></label>
+      <button id="btnPlot">Draw graph</button>
+    </div>
+    <canvas id="cv" width="840" height="400"></canvas>
+    <div class="out" id="outPlot"></div>
+  </section>
+</main>
+<footer>Amer Karim · function analyzer · use x, pi, e, + - * / ^, and sin cos tan asin acos atan sqrt abs exp ln log. Example: x^2 - 3x + 1 or sin(x)/x.</footer>
+<script src="lib.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function num(id){ var v = $(id).value; if (String(v).trim() === '') return NaN; return Number(v); }
+function fmt(v, dp){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  var p = Math.pow(10, dp === undefined ? 4 : dp), r = Math.round(v * p) / p;
+  if (Object.is(r, -0)) r = 0;
+  return String(r);
+}
+function table(el, pairs){
+  var h = '<table>';
+  for (var i = 0; i < pairs.length; i++) h += '<tr><td>' + pairs[i][0] + '</td><td>' + pairs[i][1] + '</td></tr>';
+  el.innerHTML = h + '</table>';
+}
+function fail(el, m){ el.innerHTML = '<span class="err">' + m + '</span>'; }
+
+function getF(){
+  var c = FuncLib.compile($('fx').value, $('fm').value);
+  return c;
+}
+function show(outId, c){ if (!c.ok) { fail($(outId), c.reason); return false; } return true; }
+$('btnTable').onclick = function(){
+  var c = getF(); if (!show('outTable', c)) return;
+  var a = num('ta'), b = num('tb'), n = num('tn');
+  var t = FuncLib.table(c.f, a, b, n);
+  if (!t) { fail($('outTable'), 'Give a start, an end, and a number of steps from 1 to 200.'); return; }
+  var h = '<table><tr><td>x</td><td>f(x)</td></tr>';
+  for (var i = 0; i < t.length; i++) h += '<tr><td>' + fmt(t[i].x, 6) + '</td><td>' + (isFinite(t[i].y) ? fmt(t[i].y, 6) : 'undefined') + '</td></tr>';
+  $('outTable').innerHTML = h + '</table>';
+};
+$('btnDeriv').onclick = function(){
+  var c = getF(); if (!show('outDeriv', c)) return;
+  var x0 = num('dx');
+  if (!isFinite(x0)) { fail($('outDeriv'), 'Enter x as a number.'); return; }
+  var t = FuncLib.tangent(c.f, x0);
+  if (!t) { fail($('outDeriv'), 'The function or its slope is undefined at x = ' + x0 + '.'); return; }
+  table($('outDeriv'), [['f(' + fmt(x0) + ')', fmt(t.y0, 6)], ['Slope f′(' + fmt(x0) + ')', fmt(t.m, 6)], ['Tangent line', FuncLib.lineText(t.m, t.b)], ['Method', 'central difference with Richardson extrapolation, accurate to about 7 digits']]);
+};
+$('btnInt').onclick = function(){
+  var c = getF(); if (!show('outInt', c)) return;
+  var a = num('ia'), b = num('ib');
+  if (!isFinite(a) || !isFinite(b)) { fail($('outInt'), 'Enter both limits as numbers.'); return; }
+  var v = FuncLib.simpson(c.f, a, b, 2000);
+  if (!isFinite(v)) { fail($('outInt'), 'The function is undefined somewhere between the limits, so the area cannot be found.'); return; }
+  table($('outInt'), [['Integral from ' + fmt(a) + ' to ' + fmt(b), fmt(v, 6)], ['Method', "Simpson's rule with 2000 strips"]]);
+};
+$('btnRoots').onclick = function(){
+  var c = getF(); if (!show('outRoots', c)) return;
+  var a = num('ra'), b = num('rb');
+  if (!isFinite(a) || !isFinite(b) || a >= b) { fail($('outRoots'), 'Give a start below the end.'); return; }
+  var r = FuncLib.roots(c.f, a, b);
+  table($('outRoots'), [['Interval', '[' + fmt(a) + ', ' + fmt(b) + ']'], ['Roots found', r.length ? r.map(function (v) { return fmt(v, 6); }).join(' ; ') : 'none (a root that only touches zero without crossing can be missed)']]);
+};
+$('btnLimit').onclick = function(){
+  var c = getF(); if (!show('outLimit', c)) return;
+  var a = num('la');
+  if (!isFinite(a)) { fail($('outLimit'), 'Enter the point as a number.'); return; }
+  var l = FuncLib.limit(c.f, a);
+  function d(s){ return s.kind === 'value' ? fmt(s.v, 5) : (s.kind === '+inf' ? 'goes to +∞' : (s.kind === '-inf' ? 'goes to −∞' : 'no settled value')); }
+  table($('outLimit'), [['From the left', d(l.left)], ['From the right', d(l.right)], ['Limit', l.exists ? fmt(l.value, 5) : 'does not exist (the two sides disagree or do not settle)']]);
+};
+$('btnPlot').onclick = function(){
+  var c = getF(); if (!show('outPlot', c)) return;
+  var a = num('pa'), b = num('pb');
+  if (!isFinite(a) || !isFinite(b) || a >= b) { fail($('outPlot'), 'Give a start below the end.'); return; }
+  var cv = $('cv'), ctx = cv.getContext ? cv.getContext('2d') : null;
+  if (!ctx) { fail($('outPlot'), 'This browser cannot draw the canvas.'); return; }
+  var W = cv.width, H = cv.height, pad = 40, n = 400, ys = [], lo = Infinity, hi = -Infinity, i;
+  for (i = 0; i <= n; i++) { var y = c.f(a + (b - a) * i / n); ys.push(y); if (isFinite(y) && Math.abs(y) < 1e9) { if (y < lo) lo = y; if (y > hi) hi = y; } }
+  if (!isFinite(lo)) { fail($('outPlot'), 'The function has no values on this interval.'); return; }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  var padY = (hi - lo) * 0.08; lo -= padY; hi += padY;
+  function px(x){ return pad + (x - a) / (b - a) * (W - 2 * pad); }
+  function py(y){ return H - pad - (y - lo) / (hi - lo) * (H - 2 * pad); }
+  ctx.clearRect(0, 0, W, H); ctx.lineWidth = 1; ctx.strokeStyle = '#2a2f3d'; ctx.fillStyle = '#9aa3b5'; ctx.font = '12px sans-serif';
+  if (lo < 0 && hi > 0) { ctx.beginPath(); ctx.moveTo(pad, py(0)); ctx.lineTo(W - pad, py(0)); ctx.stroke(); }
+  if (a < 0 && b > 0) { ctx.beginPath(); ctx.moveTo(px(0), pad); ctx.lineTo(px(0), H - pad); ctx.stroke(); }
+  ctx.fillText(fmt(a, 3), pad - 6, H - pad + 16); ctx.fillText(fmt(b, 3), W - pad - 10, H - pad + 16);
+  ctx.fillText(fmt(hi, 3), 4, pad + 4); ctx.fillText(fmt(lo, 3), 4, H - pad);
+  ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 2; ctx.beginPath();
+  var pen = false;
+  for (i = 0; i <= n; i++) {
+    var yy = ys[i];
+    if (!isFinite(yy) || Math.abs(yy) > 1e9) { pen = false; continue; }
+    var X = px(a + (b - a) * i / n), Y = py(yy);
+    if (!pen) { ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+  }
+  ctx.stroke();
+  table($('outPlot'), [['Drawn on', '[' + fmt(a) + ', ' + fmt(b) + ']'], ['Smallest and largest value shown', fmt(lo + padY, 4) + ' and ' + fmt(hi - padY, 4)]]);
+};
+
+</script>
+</body>
+</html>
