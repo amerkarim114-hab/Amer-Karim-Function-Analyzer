@@ -161,6 +161,18 @@
     return { left: l, right: r, exists: l.kind === 'value' && r.kind === 'value' && Math.abs(l.v - r.v) < 1e-3 * Math.max(1, Math.abs(l.v)), value: l.kind === 'value' && r.kind === 'value' ? (l.v + r.v) / 2 : null };
   }
   function signed(v, dp) { var p = Math.pow(10, dp === undefined ? 4 : dp), r = Math.round(Math.abs(v) * p) / p; return (v < 0 ? '− ' : '+ ') + r; }
-  function lineText(m, b) { var p = 1e4, rm = Math.round(m * p) / p; return 'y = ' + (rm === 0 ? '' : (Object.is(rm, -0) ? '' : rm) + 'x ') + (rm === 0 ? String(Math.round(b * p) / p) : signed(b)); }
-  return { compile: compile, table: table, derivative: derivative, tangent: tangent, simpson: simpson, roots: roots, limit: limit, lineText: lineText, signed: signed };
+  // the slope part of a line: "3x", "x", "−x", "0.5x", or nothing for a flat line
+  function slopeText(m) {
+    var p = 1e4, r = Math.round(m * p) / p;
+    if (r === 0) return '';
+    var mag = Math.abs(r);
+    return (r < 0 ? '−' : '') + (mag === 1 ? '' : String(mag)) + 'x';
+  }
+  function lineText(m, b) {
+    var p = 1e4, rb = Math.round(b * p) / p, s = slopeText(m);
+    if (s === '') return 'y = ' + String(rb).replace('-', '−');
+    if (rb === 0) return 'y = ' + s;
+    return 'y = ' + s + (rb < 0 ? ' − ' + String(Math.abs(rb)) : ' + ' + String(rb));
+  }
+  return { compile: compile, table: table, derivative: derivative, tangent: tangent, simpson: simpson, roots: roots, limit: limit, lineText: lineText, slopeText: slopeText, signed: signed };
 });
