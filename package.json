@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-function-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Function analyzer: value table, derivative and tangent, integral, roots and limits, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
